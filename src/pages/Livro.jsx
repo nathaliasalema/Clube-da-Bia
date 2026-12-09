@@ -114,8 +114,6 @@ function Livro() {
   const [senha, setSenha] = useState('')
   const [comentarioTexto, setComentarioTexto] = useState('')
   const [spoiler, setSpoiler] = useState(false)
-  const [respostaTexto, setRespostaTexto] = useState('')
-  const [comentarioRespondido, setComentarioRespondido] = useState('')
   const [formularioAberto, setFormularioAberto] = useState(false)
   const [dadosEnvio, setDadosEnvio] = useState({})
   const [mensagemEnvio, setMensagemEnvio] = useState('')
@@ -236,19 +234,20 @@ function Livro() {
       if (!dados?.sucesso) {
         throw new Error(dados?.mensagem || 'Não foi possível atualizar os comentários.')
       }
-      const contribuicaoConfirmada = dadosEnvio.tipo === 'resposta'
+      const textoComentario = String(dadosEnvio.comentario || '').trim()
+      const comentarioConfirmado = textoComentario
         ? dados.comentarios.some(comentario =>
-            comentario.id === dadosEnvio.idComentario &&
-            Array.isArray(comentario.respostas) &&
-            comentario.respostas.some(resposta =>
-              resposta.nome === nome.trim().split(/\\s+/)[0] &&
-              resposta.resposta === String(dadosEnvio.resposta || '').trim()
-            )
+            comentario.comentario === textoComentario
           )
-        : dados.comentarios.some(comentario =>
-            comentario.nome === nome.trim().split(/\\s+/)[0] &&
-            comentario.comentario === String(dadosEnvio.comentario || '').trim()
-          )
+        : false
+
+      const totalAnterior = Number(avaliacoes?.totalAvaliacoes || 0)
+      const totalAtual = Number(dados.totalAvaliacoes || 0)
+      const notaEnviada = String(dadosEnvio.nota || '').trim() !== ''
+      const notaConfirmada = notaEnviada && totalAtual > totalAnterior
+
+      const contribuicaoConfirmada =
+        comentarioConfirmado || notaConfirmada
 
       setAvaliacoes(dados)
       if (!contribuicaoConfirmada) {
@@ -260,10 +259,8 @@ function Livro() {
       setMensagemEnvio('Contribuição publicada! Obrigada por participar.')
       setErroEnvio('')
       setComentarioTexto('')
-      setRespostaTexto('')
       setNotaSelecionada('')
       setSpoiler(false)
-      setComentarioRespondido('')
       setSenha('')
     } catch (erroAtualizacao) {
       setErroEnvio(
@@ -299,9 +296,9 @@ function Livro() {
       setErroEnvio('Escolha uma nota para esta leitura.')
       return
     }
-    if (!comentarioTexto.trim()) {
+    if (Number(livro?.ano) < 2026 && !comentarioTexto.trim()) {
       evento.preventDefault()
-      setErroEnvio('Escreva seu comentário antes de enviar.')
+      setErroEnvio('Escreva seu comentário antes de publicar.')
       return
     }
 
@@ -316,28 +313,7 @@ function Livro() {
     })
   }
 
-  function enviarResposta(evento, comentario) {
-    if (!nome.trim() || !sobrenome.trim() || !senha.trim()) {
-      evento.preventDefault()
-      setErroEnvio('Preencha seu nome, sobrenome e a senha do clube antes de responder.')
-      return
-    }
-    if (!respostaTexto.trim()) {
-      evento.preventDefault()
-      setErroEnvio('Escreva sua resposta antes de enviar.')
-      return
-    }
 
-    prepararEnvio(evento, {
-      tipo: 'resposta',
-      nome,
-      sobrenome,
-      senha,
-      idLeitura: id,
-      idComentario: comentario.id,
-      resposta: respostaTexto
-    })
-  }
 
   if (carregando) {
     return (
@@ -464,26 +440,31 @@ function Livro() {
       )}
 
       <section className="livro-comunidade">
-        <h2>Avaliações da comunidade</h2>
+        <div className="livro-comunidade-titulo">
+          <h2>Avaliações da comunidade</h2>
+        </div>
 
         {Number(livro.ano) >= 2026 && avaliacoes.totalAvaliacoes > 0 ? (
           <div className="livro-comunidade-resumo">
-            <div>
-              <strong>
-                {Number(avaliacoes.media).toLocaleString('pt-BR', {
-                  minimumFractionDigits: 1,
-                  maximumFractionDigits: 2
-                })}
-              </strong>
-              <span>de 5</span>
+            <div className="livro-comunidade-nota-principal">
+              <div className="livro-comunidade-nota-valor">
+                <strong>
+                  {Number(avaliacoes.media).toLocaleString('pt-BR', {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 2
+                  })}
+                </strong>
+                <span className="livro-comunidade-estrela" aria-label="estrelas">
+                  ★
+                </span>
+              </div>
+              <p>
+                {avaliacoes.totalAvaliacoes}{' '}
+                {avaliacoes.totalAvaliacoes === 1
+                  ? 'avaliação'
+                  : 'avaliações'}
+              </p>
             </div>
-
-            <p>
-              {avaliacoes.totalAvaliacoes}{' '}
-              {avaliacoes.totalAvaliacoes === 1
-                ? 'avaliação'
-                : 'avaliações'}
-            </p>
           </div>
         ) : null}
 
@@ -515,69 +496,6 @@ function Livro() {
                   <p className="livro-comentario-texto">
                     {comentario.comentario}
                   </p>
-                )}
-
-                {Array.isArray(comentario.respostas) && comentario.respostas.length > 0 && (
-                  <div className="livro-respostas">
-                    {comentario.respostas.map((resposta) => (
-                      <div className="livro-resposta" key={resposta.id}>
-                        <div className="livro-comentario-cabecalho">
-                          <strong>{resposta.nome}</strong>
-                          <span>{resposta.data}</span>
-                        </div>
-                        <p>{resposta.resposta}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  className="livro-botao-responder"
-                  onClick={() => {
-                    setComentarioRespondido(
-                      comentarioRespondido === comentario.id ? '' : comentario.id
-                    )
-                    setRespostaTexto('')
-                    setErroEnvio('')
-                  }}
-                >
-                  {comentarioRespondido === comentario.id ? 'Cancelar resposta' : 'Responder comentário'}
-                </button>
-
-                {comentarioRespondido === comentario.id && (
-                  <form
-                    className="livro-formulario-resposta"
-                    onSubmit={(evento) => enviarResposta(evento, comentario)}
-                  >
-                    <div className="livro-campos-identificacao">
-                      <label>
-                        Primeiro nome
-                        <input value={nome} onChange={(evento) => setNome(evento.target.value)} maxLength={60} required />
-                      </label>
-                      <label>
-                        Sobrenome
-                        <input value={sobrenome} onChange={(evento) => setSobrenome(evento.target.value)} maxLength={100} required />
-                      </label>
-                      <label className="livro-campo-senha">
-                        Senha do clube
-                        <input type="password" value={senha} onChange={(evento) => setSenha(evento.target.value)} autoComplete="current-password" required />
-                      </label>
-                    </div>
-                    <label htmlFor={`resposta-${comentario.id}`}>Sua resposta</label>
-                    <textarea
-                      id={`resposta-${comentario.id}`}
-                      value={respostaTexto}
-                      onChange={(evento) => setRespostaTexto(evento.target.value)}
-                      maxLength={1000}
-                      rows={3}
-                      placeholder="Escreva sua resposta..."
-                      required
-                    />
-                    <button type="submit" disabled={envioPendente}>
-                      {envioPendente ? 'Enviando...' : 'Publicar resposta'}
-                    </button>
-                  </form>
                 )}
               </article>
             ))}
@@ -637,14 +555,13 @@ function Livro() {
                 </fieldset>
               )}
                <label className="livro-campo-comentario">
-                Comentário
+                Comentário {Number(livro.ano) >= 2026 ? '(opcional)' : ''}
                 <textarea
                   value={comentarioTexto}
                   onChange={(evento) => setComentarioTexto(evento.target.value)}
                   maxLength={2000}
                   rows={5}
                   placeholder="Compartilhe sua impressão sobre o livro..."
-                  required
                 />
               </label>
                <label className="livro-opcao-spoiler">
