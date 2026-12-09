@@ -70,7 +70,8 @@ function Inicio() {
           setLeituraAtual({
             titulo: String(livro['Título'] ?? '').trim(),
             autor: String(livro['Autor'] ?? '').trim(),
-            capa: String(livro['URL da capa'] ?? '').trim()
+            capa: String(livro['URL da capa'] ?? '').trim(),
+            linkMaratona: String(livro['Link Maratona'] ?? '').trim()
           })
         } else {
           setLeituraAtual(null)
@@ -265,14 +266,16 @@ function Inicio() {
                 Participar do Clube →
               </a>
 
-              <a
-                href="https://maratona.app/lc/meridiana-abc33"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="leitura-atual-botao leitura-atual-botao-maratona"
-              >
-                Acompanhar no Maratona →
-              </a>
+              {leituraAtual?.linkMaratona && (
+                <a
+                  href={leituraAtual.linkMaratona}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="leitura-atual-botao leitura-atual-botao-maratona"
+                >
+                  Acompanhar no Maratona →
+                </a>
+              )}
             </div>
 
           </article>
