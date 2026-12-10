@@ -579,3 +579,19 @@
     transition: none;
   }
 }
+
+.livro-avaliacao .livro-meio-coracao {
+  position: relative;
+  display: inline-block;
+  color: #e7cbd5;
+}
+
+.livro-avaliacao .livro-meio-coracao::before {
+  content: '♥';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  overflow: hidden;
+  color: #e83f78;
+}

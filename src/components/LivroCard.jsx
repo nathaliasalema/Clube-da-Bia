@@ -77,20 +77,14 @@ function LivroCard({ livro }) {
             }
           >
             {'♥'.repeat(coracoesInteiros)}
-            {temMeioCoracao && (
-              <span
-                className="livro-meio-coracao"
-                aria-hidden="true"
-                style={{
-                  background: 'linear-gradient(90deg, currentColor 50%, #e8cbd6 50%)',
-                  color: 'transparent',
-                  backgroundClip: 'text',
-                  WebkitBackgroundClip: 'text'
-                }}
-              >
-                ♥
-              </span>
-            )}
+           {temMeioCoracao && (
+  <span
+    className="livro-meio-coracao"
+    aria-hidden="true"
+  >
+    ♥
+  </span>
+)}
             <span>{'♡'.repeat(coracoesVazios)}</span>
           </p>
         ) : (
