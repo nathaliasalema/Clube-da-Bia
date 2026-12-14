@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Papa from 'papaparse'
 import LivroCard from '../components/LivroCard'
 import './NossaEstante.css'
@@ -18,6 +18,32 @@ function normalizarChave(valor) {
     .toLowerCase()
     .replace(/\s+/g, ' ')
 }
+
+function obterNumeroMes(numero, mes) {
+  const numeroInformado = Number(String(numero ?? '').trim())
+
+  if (numeroInformado >= 1 && numeroInformado <= 12) {
+    return numeroInformado
+  }
+
+  const meses = {
+    janeiro: 1,
+    fevereiro: 2,
+    marco: 3,
+    abril: 4,
+    maio: 5,
+    junho: 6,
+    julho: 7,
+    agosto: 8,
+    setembro: 9,
+    outubro: 10,
+    novembro: 11,
+    dezembro: 12
+  }
+
+  return meses[normalizarChave(mes)] || 0
+}
+
 
 function criarChaveLivro(livro) {
   return [
@@ -90,6 +116,7 @@ function NossaEstante() {
   const [anoSelecionado, setAnoSelecionado] = useState('Todos')
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
+  const [ordemSelecionada, setOrdemSelecionada] = useState('recentes')
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -129,9 +156,12 @@ function NossaEstante() {
           .map((linha) => {
             const livroBase = {
               ano: String(linha['Ano'] ?? '').trim(),
+              
               mes: String(linha['Mês'] ?? '').trim(),
+              mesNumero: obterNumeroMes(linha['Mês Nº'], linha['Mês']),
               titulo: String(linha['Título'] ?? '').trim(),
               autor: String(linha['Autor'] ?? '').trim(),
+
               // Nota provisória/histórica da planilha, usada como alternativa.
               avaliacao: String(
                 linha['Avaliação'] ?? linha['Avaliação (1–5)'] ?? ''
@@ -240,9 +270,33 @@ function NossaEstante() {
     ...new Set(livros.map((livro) => livro.ano).filter(Boolean))
   ]
 
-  const livrosFiltrados = anoSelecionado === 'Todos'
-    ? livros
-    : livros.filter((livro) => livro.ano === anoSelecionado)
+  const livrosFiltrados = useMemo(() => {
+    const livrosDoAno = anoSelecionado === 'Todos'
+      ? livros
+      : livros.filter((livro) => livro.ano === anoSelecionado)
+
+    const livrosComIndice = livrosDoAno.map((livro, indice) => ({
+      livro,
+      indiceOriginal: indice
+    }))
+
+    if (ordemSelecionada === 'original') {
+      return livrosComIndice.map((item) => item.livro)
+    }
+
+    return livrosComIndice
+      .sort((a, b) => {
+        const dataA =
+          Number(a.livro.ano) * 100 + Number(a.livro.mesNumero || 0)
+        const dataB =
+          Number(b.livro.ano) * 100 + Number(b.livro.mesNumero || 0)
+
+        return ordemSelecionada === 'recentes'
+          ? dataB - dataA
+          : dataA - dataB
+      })
+      .map((item) => item.livro)
+  }, [livros, anoSelecionado, ordemSelecionada])
 
   return (
     <main className="nossa-estante">
@@ -268,19 +322,32 @@ function NossaEstante() {
 
       {!carregando && !erro && (
         <>
-          <div className="estante-filtros">
-            {anos.map((ano) => (
-              <button
-                key={ano}
-                type="button"
-                className={anoSelecionado === ano ? 'ativo' : ''}
-                onClick={() => setAnoSelecionado(ano)}
-              >
-                {ano}
-              </button>
-            ))}
-          </div>
+          <div className="estante-controles">
+            <div className="estante-filtros">
+              {anos.map((ano) => (
+                <button
+                  key={ano}
+                  type="button"
+                  className={anoSelecionado === ano ? 'ativo' : ''}
+                  onClick={() => setAnoSelecionado(ano)}
+                >
+                  {ano}
+                </button>
+              ))}
+            </div>
 
+            <label className="estante-ordenacao">
+              <span>Ordenar por</span>
+              <select
+                value={ordemSelecionada}
+                onChange={(e) => setOrdemSelecionada(e.target.value)}
+              >
+                <option value="recentes">Mais recentes</option>
+                <option value="antigos">Mais antigos</option>
+                <option value="original">Ordem da estante</option>
+              </select>
+            </label>
+          </div>
           <p className="estante-contagem">
             {livrosFiltrados.length} livros na estante ♡
           </p>
